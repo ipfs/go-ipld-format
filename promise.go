@@ -30,9 +30,11 @@ type NodePromise struct {
 // Once a promise has been failed or fulfilled, further attempts to fail it will
 // be silently dropped.
 func (np *NodePromise) Fail(err error) {
-	if np.err != nil || np.value != nil {
+	select {
+	case <-np.done:
 		// Already filled.
 		return
+	default:
 	}
 	np.err = err
 	close(np.done)
@@ -44,8 +46,10 @@ func (np *NodePromise) Fail(err error) {
 // panic.
 func (np *NodePromise) Send(nd Node) {
 	// if promise has a value, don't fail it
-	if np.err != nil || np.value != nil {
+	select {
+	case <-np.done:
 		panic("already filled")
+	default:
 	}
 	np.value = nd
 	close(np.done)
